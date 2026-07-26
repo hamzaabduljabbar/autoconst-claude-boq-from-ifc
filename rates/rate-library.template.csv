@@ -1,0 +1,11 @@
+masterformat_code,description,unit,material_cost,labor_cost,equipment_cost,total_incl_op
+03 30 00,Cast-in-place concrete structural - 4000 psi,m3,145.00,95.00,18.00,258.00
+03 30 00,Cast-in-place concrete footings - 3000 psi,m3,130.00,80.00,15.00,225.00
+03 20 00,Reinforcing steel in place - grade 60,kg,1.10,0.65,0.05,1.80
+04 20 00,CMU block wall 200mm - reinforced,m2,42.00,55.00,3.00,100.00
+05 12 00,Structural steel framing - fabricated & erected,kg,2.20,1.10,0.40,3.70
+06 10 00,Rough carpentry - dimensional lumber framing,m2,28.00,32.00,2.00,62.00
+07 20 00,Thermal insulation - rigid board R-value,m2,9.00,7.00,0.00,16.00
+08 11 00,Hollow metal door & frame - single,ea,420.00,180.00,0.00,600.00
+08 50 00,Aluminium window - fixed glazed unit,m2,320.00,110.00,0.00,430.00
+09 20 00,Gypsum board partition on metal studs,m2,14.00,22.00,0.00,36.00

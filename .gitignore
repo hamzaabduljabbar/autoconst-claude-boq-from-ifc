@@ -1,0 +1,24 @@
+# --- Rate libraries: NEVER commit licensed/proprietary rate data ---
+# The .template.csv files ARE committed (they are safe, headers + examples).
+# The real working libraries below are private and must stay out of git.
+rates/rate-library.csv
+rates/*-private.csv
+rates/rsmeans*.csv
+rates/us-rates*.csv
+
+# --- Project inputs/outputs (client models & generated estimates) ---
+inputs/*
+!inputs/.gitkeep
+outputs/*
+!outputs/.gitkeep
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+_test_archive/

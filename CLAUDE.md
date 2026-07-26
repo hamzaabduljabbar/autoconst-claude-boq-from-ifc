@@ -1,0 +1,162 @@
+# CLAUDE.md — Priced BOQ from IFC/BIM
+# AutoConst | Antigravity Project Brain
+
+> This file is read by Claude at the start of every session in this project.
+> It defines what the project does, the pipeline stages, and the output format.
+
+---
+
+## Quickstart (for a demo / first-time user)
+
+You need three things in place:
+1. An IFC file at `inputs/<yourfile>.ifc`
+2. A rate library at `rates/rate-library.csv` (copy `rate-library.template.csv` and fill in prices)
+
+Then say to Claude:
+
+> "Run the priced-BOQ pipeline on `inputs/<yourfile>.ifc`. Save to `outputs/`."
+
+Claude will execute the 3 stages in order and hand back a formatted Excel BOQ.
+
+---
+
+## Project overview
+
+This project turns a BIM model (IFC file) into a **priced Bill of Quantities**
+in Excel. It extracts quantities directly from the model, classifies every
+element to a CSI MasterFormat code, applies unit rates from a rate library,
+and writes a fully formatted priced BOQ to the workspace.
+
+The output is a file, not a chat response.
+
+Input can also come from **Revit directly** via the Revit MCP (for live demos),
+but the shippable, client-usable path is **IFC** — any BIM tool (Revit,
+ArchiCAD, Tekla, Bentley) can export IFC with one click, and it needs no
+software installed to process.
+
+---
+
+## The pipeline (3 stages)
+
+```
+  IFC model                Claude (native)            Rate library + Excel
+ ┌──────────┐   Stage 1   ┌───────────────┐  Stage 2  ┌────────────────────┐
+ │ model.ifc │──────────►│ _quantities.csv│─────────►│ _classified.csv     │
+ └──────────┘  extract    └───────────────┘ classify └────────────────────┘
+                                                             │  Stage 3
+                                                             ▼  price
+                                                  ┌────────────────────────┐
+                                                  │ project-priced-boq.xlsx │
+                                                  └────────────────────────┘
+```
+
+**Stage 1 — Extract (deterministic, Python):**
+`scripts/extract_ifc.py` reads the IFC and writes `_quantities.csv` — one row
+per physical element with count / length / area / volume / weight pulled from
+the model's IfcElementQuantity sets. Flags any element that carries no geometric
+quantity as `count_only`.
+
+**Stage 2 — Classify (Claude native, or `scripts/classify.py` baseline):**
+Adds `masterformat_code` + `boq_unit` (plus `class_confidence`, `class_reason`)
+to each element. `scripts/classify.py` is a deterministic rule-based baseline
+covering all element types — including IfcBuildingElementProxy, IfcPlate,
+IfcRailing, IfcMember, IfcCovering, IfcCurtainWall — using element class +
+material family (concrete/steel/aluminium/wood/masonry/gypsum/glass/insulation).
+Claude reads the same `_quantities.csv` and classifies natively when odd names,
+mixed materials, or project conventions need judgement the rules miss.
+Non-structural proxies (furniture, plumbing fixtures) are correctly left
+unclassified rather than force-priced. Save result as `outputs/_classified.csv`.
+
+    py scripts/classify.py outputs/_quantities.csv outputs/_classified.csv
+
+**Stage 3 — Price (deterministic, Python):**
+`scripts/price_boq.py` joins the classified quantities to `rates/rate-library.csv`,
+and writes the formatted Excel BOQ.
+
+---
+
+## How to run a takeoff
+
+```
+# Stage 1 — extract quantities from the model
+py scripts/extract_ifc.py inputs/model.ifc outputs/_quantities.csv
+
+# Stage 2 — ask Claude in chat:
+#   "Read outputs/_quantities.csv, add masterformat_code and boq_unit columns
+#    per CLAUDE.md, save as outputs/_classified.csv"
+
+# Stage 3 — price it
+py scripts/price_boq.py \
+    --quantities outputs/_classified.csv \
+    --rates rates/rate-library.csv \
+    --out outputs/project-priced-boq.xlsx
+```
+
+---
+
+## The rate library (REQUIRED — you must supply this)
+
+**This project ships WITHOUT a working rate library.** `rates/` contains only
+`rate-library.template.csv` (safe example headers). Before the priced output
+means anything, copy the template and fill it with real rates:
+
+```
+cp rates/rate-library.template.csv rates/rate-library.csv
+```
+
+Then populate `rates/rate-library.csv` with real unit rates. See
+`docs/building-your-rate-library.md` for exactly where to source them
+(RSMeans, 4BT OpenCOST, state DOT bid tabs, FHWA handbook, or your own price
+book) and the required column format.
+
+`rate-library.csv` is **git-ignored** — it never gets committed, so
+licensed/proprietary rates stay private.
+
+---
+
+## Output format — the priced BOQ
+
+| Col | Header             | Filled by | Contents                                   |
+|-----|--------------------|-----------|--------------------------------------------|
+| A   | Item No            | Yes       | Sequential                                 |
+| B   | Element            | Yes       | IFC class / element type                    |
+| C   | Description        | Yes       | Element name / type / rate description      |
+| D   | Drawing/Model Ref  | Yes       | Storey/level or IFC GlobalId               |
+| E   | Unit               | Yes       | EA / m / m2 / m3 / kg                        |
+| F   | Quantity           | Yes       | Number from the model                       |
+| G   | Rate               | Yes*      | rate from your library                       |
+| H   | Total              | Yes*      | `=F*G` live formula                         |
+| I   | Notes              | Yes       | HIGH/LOW confidence, flags, RATE_NOT_FOUND  |
+
+Rows are grouped under **DIVISION** header rows by MasterFormat.
+\* Rate/Total are blank and flagged `RATE_NOT_FOUND` (red row) when no matching
+rate exists — the estimator sees exactly what to add.
+
+---
+
+## Confidence rules (same standard as the drawing-takeoff project)
+
+- **HIGH** — quantity read from the model's IfcElementQuantity set (`model_qto`).
+- **LOW** — element exists but carries no geometric quantity (`count_only`);
+  quantity must be verified manually. Row shaded amber.
+- **RATE_NOT_FOUND** — element classified but no rate in the library. Row shaded
+  red; Rate/Total left blank.
+
+---
+
+## Operating rules
+
+1. Always read this file before starting a takeoff.
+2. Never invent quantities. If the model has no quantity, flag `count_only`.
+3. Never invent rates. Missing rate → `RATE_NOT_FOUND`, leave blank.
+4. Never commit `rates/rate-library.csv`.
+5. Rates are guidance; the estimator verifies before bidding. State the city
+   and rate-library version at the top of every output.
+6. Confirm which model, city, and rate-library version were used at the end
+   of each run.
+
+---
+
+## Built and maintained by
+
+Hamza Jabbar — hamzajabbar.online
