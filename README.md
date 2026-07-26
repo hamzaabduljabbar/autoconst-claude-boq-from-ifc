@@ -12,22 +12,30 @@ Works with any BIM tool that can export IFC (Revit, ArchiCAD, Tekla, etc.). Runs
 
 You need [**Claude Code**](https://claude.com/product/claude-code) installed. That's it.
 
-**1. Clone this repo**
+**1. Clone this repo** (one-time)
 Open Claude Code, and in its chat say:
-> *Clone https://github.com/hamzaabduljabbar/autoconst-claude-boq-from-ifc and open it.*
+> *Clone https://github.com/hamzaabduljabbar/autoconst-claude-boq-from-ifc into my home folder.*
 
-**2. Add your two files**
-- Put your **BIM model** in the `inputs/` folder (any `.ifc` file).
-- Put your **rate library** in the `rates/` folder, named `rate-library.csv`.
-  There's a `rate-library.template.csv` in that folder showing the exact format — copy it, rename it, fill in your prices. (Details: [docs/building-your-rate-library.md](docs/building-your-rate-library.md).)
+**2. Install it as a slash command** (one-time — makes it invocable from ANY Claude session)
+Ask Claude:
+> *Install the boq-from-ifc skill: copy `SKILL.md` from the cloned repo to `~/.claude/skills/boq-from-ifc/SKILL.md`.*
 
-**3. Ask Claude to run it**
-Prompt:
-> *Run the priced-BOQ pipeline on my IFC. Save to outputs.*
+Now `/boq-from-ifc` works from any Claude session, anywhere on your machine.
 
-Claude reads `CLAUDE.md`, runs the three stages (extract → classify → price), and lands a formatted Excel BOQ in `outputs/`. Open it. Done.
+**3. Set up your rates** (one-time)
+Copy `rates/rate-library.template.csv` → `rates/rate-library.csv` and fill in your prices.
+(Details: [docs/building-your-rate-library.md](docs/building-your-rate-library.md).)
 
-**That's the whole workflow.** No commands to memorize, no scripts to remember.
+**4. Run it — from any session, forever after**
+Put an IFC in the repo's `inputs/` folder, then in any Claude session type:
+> `/boq-from-ifc`
+
+Or just describe what you want:
+> *Run the priced-BOQ pipeline on my IFC.*
+
+Claude finds the repo, runs the three stages (extract → classify → price), and lands a formatted Excel BOQ in `outputs/`. Open it. Done.
+
+**No re-cloning, no cd-ing around. Once installed, it's a slash command.**
 
 ---
 
