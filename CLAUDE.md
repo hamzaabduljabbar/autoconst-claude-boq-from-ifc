@@ -8,15 +8,42 @@
 
 ## Quickstart (for a demo / first-time user)
 
-You need three things in place:
-1. An IFC file at `inputs/<yourfile>.ifc`
+You need two things in place:
+1. An IFC file in `inputs/` (any name — Claude will pick it up)
 2. A rate library at `rates/rate-library.csv` (copy `rate-library.template.csv` and fill in prices)
 
 Then say to Claude:
 
-> "Run the priced-BOQ pipeline on `inputs/<yourfile>.ifc`. Save to `outputs/`."
+> "Run the priced-BOQ pipeline on my IFC. Save to `outputs/`."
 
 Claude will execute the 3 stages in order and hand back a formatted Excel BOQ.
+
+### For Claude — what to do when the user asks to run the pipeline
+
+When the user asks something like *"run the priced-BOQ pipeline"*, *"do the takeoff"*,
+*"price my IFC"*, or *"generate the BOQ"* — execute these steps in order:
+
+1. **Find the IFC.** Look for a single `.ifc` file in `inputs/`. If none, tell the user
+   to drop one in. If several, ask which one to use.
+2. **Check the rate library exists** at `rates/rate-library.csv`. If it doesn't, tell
+   the user to copy `rate-library.template.csv` and fill in their prices. Do not
+   invent rates.
+3. **Run Stage 1** — extract quantities:
+   `py scripts/extract_ifc.py inputs/<name>.ifc outputs/<name>_quantities.csv`
+   (this can take 30 s – 5 min for big models; that's meshing, not a bug.)
+4. **Run Stage 2** — classify. Prefer the deterministic script for reproducibility:
+   `py scripts/classify.py outputs/<name>_quantities.csv outputs/<name>_classified.csv`
+   For odd names/materials the script misses, refine specific rows natively — but the
+   script is the baseline.
+5. **Run Stage 3** — price and write the Excel:
+   `py scripts/price_boq.py --quantities outputs/<name>_classified.csv --rates rates/rate-library.csv --out outputs/<name>-priced-boq.xlsx`
+   Add `--template templates/<file>.xlsx` only if the user has placed a branded
+   template there.
+6. **Report** the grand total, HIGH/LOW/RATE_NOT_FOUND counts, and the output path.
+   Show the counts honestly; if some elements are unclassified or missing rates,
+   name them so the estimator can fix them.
+
+Do not invent quantities. Do not invent rates. Do not skip stages.
 
 ---
 
