@@ -65,6 +65,28 @@ PRICEABLE_CLASSES = [
     "IfcSanitaryTerminal",
     "IfcAirTerminal",
     "IfcLightFixture",
+    # --- MEP equipment & terminals (all counted, never measured/meshed) ---
+    "IfcFireSuppressionTerminal",
+    "IfcFlowTerminal",
+    "IfcValve",
+    "IfcPump",
+    "IfcTank",
+    "IfcBoiler",
+    "IfcChiller",
+    "IfcCoil",
+    "IfcFan",
+    "IfcAirTerminalBox",
+    "IfcUnitaryEquipment",
+    "IfcTransformer",
+    "IfcElectricGenerator",
+    "IfcElectricDistributionBoard",
+    "IfcSwitchingDevice",
+    "IfcOutlet",
+    "IfcProtectiveDevice",
+    "IfcElectricAppliance",
+    # NOTE: IfcDistributionPort is deliberately NOT here — it is a logical
+    # connection node, not a physical item. Counting ports would massively
+    # inflate the takeoff.
 ]
 
 # Which normalized column each IfcQuantity name feeds, and its measure family.
@@ -191,7 +213,12 @@ SEGMENT_CLASSES = {"IfcPipeSegment", "IfcDuctSegment",
                    "IfcCableCarrierSegment", "IfcCableSegment"}
 MEP_NO_MESH = SEGMENT_CLASSES | {
     "IfcPipeFitting", "IfcDuctFitting", "IfcCableCarrierFitting",
-    "IfcSanitaryTerminal", "IfcAirTerminal", "IfcLightFixture"}
+    "IfcSanitaryTerminal", "IfcAirTerminal", "IfcLightFixture",
+    "IfcFireSuppressionTerminal", "IfcFlowTerminal", "IfcValve", "IfcPump",
+    "IfcTank", "IfcBoiler", "IfcChiller", "IfcCoil", "IfcFan",
+    "IfcAirTerminalBox", "IfcUnitaryEquipment", "IfcTransformer",
+    "IfcElectricGenerator", "IfcElectricDistributionBoard", "IfcSwitchingDevice",
+    "IfcOutlet", "IfcProtectiveDevice", "IfcElectricAppliance"}
 
 
 # ---------------------------------------------------------------------------
@@ -413,12 +440,19 @@ def main():
         print("  (geometry fallback unavailable in this ifcopenshell build)")
 
     rows, geom_used, count_only, unitfix = [], 0, 0, 0
+    seen_ids = set()   # dedup: by_type() includes subtypes, so a class and its
+                       # supertype (e.g. IfcFlowTerminal) can both match one
+                       # element. Count every physical element exactly once.
     for cls in PRICEABLE_CLASSES:
         try:
             elements = model.by_type(cls)
         except Exception:
             continue
         for el in elements:
+            gid = el.GlobalId
+            if gid in seen_ids:
+                continue
+            seen_ids.add(gid)
             q = get_quantities(el, scale)
             cls = el.is_a()
             # MEP segments: reference length from the routing axis (exact for

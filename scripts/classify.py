@@ -50,6 +50,21 @@ CODE_UNIT = {
     "23 37 00": "ea",   # air terminals / diffusers (count)
     "26 05 00": "m",    # electrical conductors & cable (length)
     "26 51 00": "ea",   # interior lighting fixtures (count)
+    # --- MEP equipment & terminals (all counted) ---
+    "21 10 00": "ea",   # fire-suppression sprinklers/terminals
+    "22 05 00": "ea",   # plumbing valves / specialties
+    "22 11 23": "ea",   # domestic water pumps
+    "22 12 00": "ea",   # plumbing tanks
+    "23 05 00": "ea",   # HVAC valves / general equipment
+    "23 21 23": "ea",   # HVAC pumps
+    "23 36 00": "ea",   # air terminal (VAV) boxes
+    "23 52 00": "ea",   # boilers
+    "23 64 00": "ea",   # chillers
+    "23 70 00": "ea",   # HVAC unitary equipment (AHU/coil/fan)
+    "26 22 00": "ea",   # transformers
+    "26 24 00": "ea",   # switchboards / distribution boards
+    "26 27 00": "ea",   # wiring devices (outlets/switches)
+    "26 32 00": "ea",   # generators
 }
 
 # Material keyword families.
@@ -202,6 +217,36 @@ def classify(row):
         return out("23 37 00", "HIGH", "air terminal/diffuser")
     if c == "IfcLightFixture":
         return out("26 51 00", "HIGH", "light fixture")
+    # MEP equipment & terminals — all counted (EA)
+    if c == "IfcFireSuppressionTerminal":
+        return out("21 10 00", "HIGH", "fire sprinkler/terminal")
+    if c == "IfcValve":
+        return out("23 05 00" if fam != "glass" else "22 05 00", "HIGH", "valve")
+    if c == "IfcPump":
+        return out("22 11 23", "HIGH", "pump")
+    if c == "IfcTank":
+        return out("22 12 00", "HIGH", "tank")
+    if c == "IfcBoiler":
+        return out("23 52 00", "HIGH", "boiler")
+    if c == "IfcChiller":
+        return out("23 64 00", "HIGH", "chiller")
+    if c in ("IfcCoil", "IfcFan", "IfcUnitaryEquipment"):
+        return out("23 70 00", "HIGH", f"{c} -> HVAC unitary equip")
+    if c == "IfcAirTerminalBox":
+        return out("23 36 00", "HIGH", "VAV air-terminal box")
+    if c == "IfcTransformer":
+        return out("26 22 00", "HIGH", "transformer")
+    if c in ("IfcElectricDistributionBoard", "IfcSwitchingDevice", "IfcProtectiveDevice"):
+        return out("26 24 00", "HIGH", f"{c} -> switchboard/distribution")
+    if c in ("IfcOutlet", "IfcElectricAppliance"):
+        return out("26 27 00", "HIGH", f"{c} -> wiring device")
+    if c == "IfcElectricGenerator":
+        return out("26 32 00", "HIGH", "generator")
+    if c == "IfcFlowTerminal":
+        # generic terminal — route by material/name hint, else leave for review
+        if fam == "glass" or "diffuser" in f"{row.get('name','')} {row.get('type','')}".lower():
+            return out("23 37 00", "MED", "flow terminal -> air diffuser")
+        return out("22 40 00", "LOW", "generic flow terminal -> assume plumbing fixture, verify")
 
     # ---- coverings / finishes ----------------------------------------------
     if c == "IfcCovering":
