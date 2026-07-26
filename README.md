@@ -1,53 +1,85 @@
-# Priced BOQ from IFC/BIM
+# Priced BOQ from your BIM model
 
-Turn a BIM model (IFC) into a **priced Bill of Quantities** in Excel —
-quantities extracted from the model, classified to CSI MasterFormat, priced from
-your own rate library, adjusted for project location, with a HIGH/LOW
-confidence flag on every line.
+Drop in a **BIM model (.ifc file)**, get back a **priced Bill of Quantities in Excel** — organized by trade, with a HIGH/LOW confidence flag on every line so your estimator knows what to trust and what to verify.
+
+Works with any BIM tool that can export IFC (Revit, ArchiCAD, Tekla, etc.). Runs on your machine — nothing gets uploaded anywhere.
 
 > Built by [Hamza Jabbar](https://hamzajabbar.online) · AutoConst
 
-## Why
+---
 
-Manual quantity takeoff + pricing takes an estimator days. This does the
-mechanical part in ~60 seconds and hands back a formatted BOQ to review. It works
-on IFC, so any BIM tool can feed it — no Revit install required.
+## How to use it (the easy way — no coding)
 
-## Pipeline
+You need [**Claude Code**](https://claude.com/product/claude-code) installed. That's it.
 
-```
-model.ifc → [extract] → quantities.csv → [Claude classifies] → classified.csv → [price] → priced-boq.xlsx
-```
+**1. Clone this repo**
+Open Claude Code, and in its chat say:
+> *Clone https://github.com/hamzaabduljabbar/autoconst-claude-boq-from-ifc and open it.*
 
-1. **Extract** (`scripts/extract_ifc.py`) — pulls quantities from the IFC.
-2. **Classify** (Claude, native) — tags each element with a MasterFormat code.
-3. **Price** (`scripts/price_boq.py`) — joins to your rate library, writes Excel.
+**2. Add your two files**
+- Put your **BIM model** in the `inputs/` folder (any `.ifc` file).
+- Put your **rate library** in the `rates/` folder, named `rate-library.csv`.
+  There's a `rate-library.template.csv` in that folder showing the exact format — copy it, rename it, fill in your prices. (Details: [docs/building-your-rate-library.md](docs/building-your-rate-library.md).)
 
-## Quick start
+**3. Ask Claude to run it**
+Prompt:
+> *Run the priced-BOQ pipeline on my IFC. Save to outputs.*
+
+Claude reads `CLAUDE.md`, runs the three stages (extract → classify → price), and lands a formatted Excel BOQ in `outputs/`. Open it. Done.
+
+**That's the whole workflow.** No commands to memorize, no scripts to remember.
+
+---
+
+## What you get
+
+- Every element extracted from the model (walls, columns, beams, slabs, doors, windows, pipes, ducts, lights…) with real quantities.
+- Each one tagged with its **CSI MasterFormat trade code** and grouped into divisions (Concrete, Metals, Openings, MEP, etc.).
+- Priced using **your** rate library — nothing invented, nothing made up.
+- Live `=Qty × Rate` formulas in Excel so your estimator can tweak.
+- Every line marked **HIGH** (trust it), **LOW** (verify — usually a computed/geometric value), or **RATE_NOT_FOUND** (add a rate) — never hidden.
+
+---
+
+## About the rates — important
+
+**This repo ships with no rate data.** You bring your own. That's on purpose:
+
+- **Legal** — construction cost data (RSMeans, etc.) is copyrighted; we can't redistribute it.
+- **Accuracy** — your company's prices, or your region's, are always better than a generic average.
+
+Format your CSV like `rate-library.template.csv` in the `rates/` folder. Sources you can use: RSMeans (if you have a subscription), 4BT OpenCOST, your state DOT's published bid data, your company's own price book. Full walkthrough: [docs/building-your-rate-library.md](docs/building-your-rate-library.md).
+
+Your rate CSV is **git-ignored** — it stays on your machine.
+
+---
+
+## Optional: use your own branded Excel template
+
+Have a company BOQ template? Drop it in `templates/boq-template.xlsx` and tell Claude:
+> *Run the priced-BOQ pipeline and fill my template.*
+
+The tool auto-detects your column names (Sr No / Particulars / Unit Rate / Amount / …) and fills them in — keeping your branding, fonts, colors, and any formulas.
+
+---
+
+## For the technical crowd
+
+If you'd rather run the scripts yourself instead of asking Claude:
 
 ```bash
-py -m pip install ifcopenshell openpyxl pandas
+pip install ifcopenshell openpyxl
 
-# put your model in inputs/, then:
 py scripts/extract_ifc.py inputs/model.ifc outputs/_quantities.csv
-
-# ask Claude: classify outputs/_quantities.csv -> outputs/_classified.csv
-
-cp rates/rate-library.template.csv rates/rate-library.csv   # then add real rates
-
+# then classify _quantities.csv (add masterformat_code + boq_unit columns) → _classified.csv
 py scripts/price_boq.py --quantities outputs/_classified.csv \
-    --rates rates/rate-library.csv \
-    --out outputs/project-priced-boq.xlsx
+    --rates rates/rate-library.csv --out outputs/priced-boq.xlsx
 ```
 
-## You must supply the rates
+Full pipeline details, output format, and design notes are in [CLAUDE.md](CLAUDE.md).
 
-This repo ships with **no rate data** — only `rate-library.template.csv`. See
-[docs/building-your-rate-library.md](docs/building-your-rate-library.md) for where
-to source rates (RSMeans, 4BT, state DOT bid tabs, FHWA, or your own price book)
-and the required format. Real rate libraries are git-ignored so licensed data
-never gets committed.
+---
 
 ## License
 
-Code: MIT. Rate data is **not** included and is not covered by this license.
+Code: MIT. Rate data is not included and is not covered by this license.
