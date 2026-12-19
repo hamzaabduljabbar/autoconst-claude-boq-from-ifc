@@ -137,6 +137,18 @@ def qty_for_unit(row, unit):
     return 0.0
 
 
+def find_rate(rate_idx, code):
+    """Exact code first; then the parent code, so a refined Stage 2 code such as
+    '03 30 00.SLAB' still prices against a library that only has '03 30 00'.
+    Returns (rate_info, matched_code) or (None, None)."""
+    if code in rate_idx:
+        return rate_idx[code], code
+    base = code.split(".", 1)[0].strip()
+    if base and base != code and base in rate_idx:
+        return rate_idx[base], base
+    return None, None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quantities", required=True)
@@ -155,8 +167,25 @@ def main():
     for row in qrows:
         code = (row.get("masterformat_code") or "").strip()
         div = code[:2] if code else "00"
-        rate_info = rate_idx.get(code)
+        rate_info, rate_code = find_rate(rate_idx, code) if code else (None, None)
         unit = (row.get("boq_unit") or (rate_info["unit"] if rate_info else "")).strip()
+        unit_note = ""
+
+        # The rate is the price per the rate's own unit, so the quantity has to
+        # be measured in that unit. If Stage 2 chose a different billing unit
+        # (e.g. steel classified per m, but the rate is per kg), bill on the
+        # rate's unit when the model carries that quantity; otherwise refuse to
+        # price the line rather than multiply mismatched units.
+        rate_unit = rate_info["unit"] if rate_info else ""
+        if rate_info and rate_unit and _measure_column(rate_unit) != _measure_column(unit):
+            alt_qty = qty_for_unit(row, rate_unit)
+            if alt_qty:
+                unit_note = f"billed per {rate_unit} to match the rate (classified per {unit})"
+                unit = rate_unit
+            else:
+                unit_note = (f"UNIT_MISMATCH: rate is per {rate_unit}, element has no "
+                             f"{rate_unit} quantity (classified per {unit})")
+                rate_info = None
         quantity = qty_for_unit(row, unit)
 
         src = row.get("qty_source", "")
@@ -175,6 +204,10 @@ def main():
             notes.append("billing qty computed from geometry, verify")
         if not code:
             notes.append("UNCLASSIFIED: no MasterFormat code assigned")
+        if unit_note:
+            notes.append(unit_note)
+        if rate_info and rate_code != code:
+            notes.append(f"rate from parent code {rate_code}")
 
         if rate_info and rate_info["rate"] > 0:
             rate = round(rate_info["rate"], 2)
@@ -187,7 +220,8 @@ def main():
             rate = ""
             total = ""
             missing += 1
-            notes.append("RATE_NOT_FOUND")
+            if not unit_note.startswith("UNIT_MISMATCH"):
+                notes.append("RATE_NOT_FOUND")
 
         by_div[div].append({
             "element": row.get("ifc_class", ""),
@@ -333,7 +367,7 @@ def write_into_template(args, by_div, missing):
     wb.save(args.out)
     print(f"\nPriced BOQ written into your template -> {args.out}")
     if missing:
-        print(f"{missing} line(s) had no matching rate (RATE_NOT_FOUND in notes).")
+        print(f"{missing} line(s) could not be priced (RATE_NOT_FOUND or UNIT_MISMATCH in notes).")
 
 
 def write_workbook(args, by_div, missing):
@@ -384,7 +418,7 @@ def write_workbook(args, by_div, missing):
             ws.cell(row=r, column=9, value=line["notes"])
 
             # row shading by confidence / missing rate
-            if "RATE_NOT_FOUND" in line["notes"]:
+            if "RATE_NOT_FOUND" in line["notes"] or "UNIT_MISMATCH" in line["notes"]:
                 fill = MISSING_FILL
             elif line["notes"].startswith("LOW"):
                 fill = LOW_FILL
@@ -422,8 +456,8 @@ def write_workbook(args, by_div, missing):
     print(f"\nPriced BOQ written -> {args.out}")
     print(f"Estimated grand total (priced lines only): {args.currency}{grand_total:,.2f}")
     if missing:
-        print(f"{missing} line(s) had no matching rate (RATE_NOT_FOUND, red rows). "
-              f"Add these codes to your rate library.")
+        print(f"{missing} line(s) could not be priced (RATE_NOT_FOUND or UNIT_MISMATCH, "
+              f"red rows). Add the missing codes, or a rate in a unit the model measures.")
 
 
 if __name__ == "__main__":

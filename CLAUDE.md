@@ -165,9 +165,16 @@ rate exists — the estimator sees exactly what to add.
 
 - **HIGH** — quantity read from the model's IfcElementQuantity set (`model_qto`).
 - **LOW** — element exists but carries no geometric quantity (`count_only`);
-  quantity must be verified manually. Row shaded amber.
-- **RATE_NOT_FOUND** — element classified but no rate in the library. Row shaded
+  quantity must be verified manually. Row shaded amber. Exception: a
+  `count_only` element billed per each (EA, e.g. doors) stays **HIGH**, because
+  the count itself is exact.
+- **RATE_NOT_FOUND** — element classified but no rate in the library, not even
+  for the parent code (`03 30 00.SLAB` falls back to `03 30 00`). Row shaded
   red; Rate/Total left blank.
+- **UNIT_MISMATCH** — a rate exists but in a unit the element has no quantity
+  for (e.g. a per-kg steel rate on a beam with no weight). Row shaded red;
+  Rate/Total left blank. When the element does carry that quantity, the line is
+  billed in the rate's unit instead, with a note saying so.
 
 ---
 
