@@ -137,6 +137,11 @@ def qty_for_unit(row, unit):
     return 0.0
 
 
+def _is_unpriced(notes):
+    """True for lines shaded red: no usable rate. Red outranks amber."""
+    return "RATE_NOT_FOUND" in notes or "UNIT_MISMATCH" in notes
+
+
 def find_rate(rate_idx, code):
     """Exact code first; then the parent code, so a refined Stage 2 code such as
     '03 30 00.SLAB' still prices against a library that only has '03 30 00'.
@@ -431,7 +436,7 @@ def write_workbook(args, by_div, missing):
             ws.cell(row=r, column=9, value=line["notes"])
 
             # row shading by confidence / missing rate
-            if "RATE_NOT_FOUND" in line["notes"] or "UNIT_MISMATCH" in line["notes"]:
+            if _is_unpriced(line["notes"]):
                 fill = MISSING_FILL
             elif line["notes"].startswith("LOW") or line["class_guess"]:
                 fill = LOW_FILL
@@ -471,10 +476,17 @@ def write_workbook(args, by_div, missing):
     if missing:
         print(f"{missing} line(s) could not be priced (RATE_NOT_FOUND or UNIT_MISMATCH, "
               f"red rows). Add the missing codes, or a rate in a unit the model measures.")
-    guessed = sum(l["class_guess"] for lines in by_div.values() for l in lines)
-    if guessed:
-        print(f"{guessed} line(s) have a guessed classification (CLASS_GUESS, amber rows). "
+    # Count against the same shading rule as above, so the summary never
+    # calls a red row amber.
+    guesses = [l for lines in by_div.values() for l in lines if l["class_guess"]]
+    guessed_red = sum(_is_unpriced(l["notes"]) for l in guesses)
+    guessed_amber = len(guesses) - guessed_red
+    if guessed_amber:
+        print(f"{guessed_amber} line(s) have a guessed classification (CLASS_GUESS, amber rows). "
               f"Check the code before trusting the rate.")
+    if guessed_red:
+        print(f"{guessed_red} {'more ' if guessed_amber else ''}line(s) with a guessed classification are red, because "
+              f"they also could not be priced (CLASS_GUESS in notes).")
 
 
 if __name__ == "__main__":
