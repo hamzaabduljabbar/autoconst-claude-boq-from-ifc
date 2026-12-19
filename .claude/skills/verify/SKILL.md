@@ -52,7 +52,7 @@ Baseline on the sample model with template rates, as of 2026-12-19 (branch add-v
 
 - Extract: `length unit scale -> m: 1.0`, `Extracted 14 elements`, `model_qto=11 mixed=0 geometry=0 count_only=3`
 - Classify: `Classified 14 elements`, `HIGH=13 LOW=1`, `unclassified (no code): 0`
-- Price: `Estimated grand total (priced lines only): $14,490.72`, and no unpriced lines
+- Price: `Estimated grand total (priced lines only): $14,490.72`, no unpriced lines, and `1 line(s) have a guessed classification` (the Ground Slab: amber, note `CLASS_GUESS: code 03 30 00.SLAB is a guess (assume concrete, on-grade/unknown level), verify`)
 - Hand check of that total: concrete 25.44 m3 x $258 = $6,563.52 (parent-code rate `03 30 00`), steel 6 x 276 kg x $3.70 = $6,127.20 (billed per kg to match the rate), doors 3 x $600 = $1,800
 
 ## 4. Read the workbook
@@ -68,7 +68,7 @@ for row in ws.iter_rows(values_only=True):
 EOF
 ```
 
-Check that: rows are grouped under DIVISION headers; Total cells are live `=F*G` formulas and the grand total is a `=SUM(...)`; lines that can't be priced show `RATE_NOT_FOUND` or `UNIT_MISMATCH` with Rate and Total blank; a line priced from a parent code or billed in the rate's unit says so in Notes; every quantity and rate traces back to the model or the rate file (the project rule is never to invent either).
+Check that: rows are grouped under DIVISION headers; Total cells are live `=F*G` formulas and the grand total is a `=SUM(...)`; lines that can't be priced show `RATE_NOT_FOUND` or `UNIT_MISMATCH` with Rate and Total blank; a line priced from a parent code or billed in the rate's unit says so in Notes; every line classify rated LOW carries `CLASS_GUESS` and amber shading, while HIGH and MED lines don't; every quantity and rate traces back to the model or the rate file (the project rule is never to invent either).
 
 ## 5. For every change
 

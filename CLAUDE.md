@@ -168,6 +168,10 @@ rate exists — the estimator sees exactly what to add.
   quantity must be verified manually. Row shaded amber. Exception: a
   `count_only` element billed per each (EA, e.g. doors) stays **HIGH**, because
   the count itself is exact.
+- **CLASS_GUESS** — Stage 2 rated its own classification LOW (e.g. material
+  unknown, assumed concrete), so the code, and therefore the rate, may be
+  wrong even when the quantity is HIGH. Note says which code and why; row
+  shaded amber.
 - **RATE_NOT_FOUND** — element classified but no rate in the library, not even
   for the parent code (`03 30 00.SLAB` falls back to `03 30 00`). Row shaded
   red; Rate/Total left blank.

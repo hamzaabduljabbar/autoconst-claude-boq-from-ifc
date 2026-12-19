@@ -204,6 +204,14 @@ def main():
             notes.append("billing qty computed from geometry, verify")
         if not code:
             notes.append("UNCLASSIFIED: no MasterFormat code assigned")
+        # Stage 2 rates its own certainty separately from the quantity's. LOW
+        # there means the code is a guess (e.g. material unknown, assumed
+        # concrete), so the line may be priced on the wrong rate entirely.
+        class_guess = bool(code) and (row.get("class_confidence") or "").strip().upper() == "LOW"
+        if class_guess:
+            reason = (row.get("class_reason") or "").strip()
+            notes.append(f"CLASS_GUESS: code {code} is a guess"
+                         + (f" ({reason})" if reason else "") + ", verify")
         if unit_note:
             notes.append(unit_note)
         if rate_info and rate_code != code:
@@ -233,6 +241,7 @@ def main():
             "rate": rate,
             "total": total,
             "notes": " | ".join(n for n in notes if n),
+            "class_guess": class_guess,
         })
 
     if args.template and Path(args.template).exists():
@@ -368,6 +377,10 @@ def write_into_template(args, by_div, missing):
     print(f"\nPriced BOQ written into your template -> {args.out}")
     if missing:
         print(f"{missing} line(s) could not be priced (RATE_NOT_FOUND or UNIT_MISMATCH in notes).")
+    guessed = sum(l["class_guess"] for lines in by_div.values() for l in lines)
+    if guessed:
+        print(f"{guessed} line(s) have a guessed classification (CLASS_GUESS in notes). "
+              f"Check the code before trusting the rate.")
 
 
 def write_workbook(args, by_div, missing):
@@ -420,7 +433,7 @@ def write_workbook(args, by_div, missing):
             # row shading by confidence / missing rate
             if "RATE_NOT_FOUND" in line["notes"] or "UNIT_MISMATCH" in line["notes"]:
                 fill = MISSING_FILL
-            elif line["notes"].startswith("LOW"):
+            elif line["notes"].startswith("LOW") or line["class_guess"]:
                 fill = LOW_FILL
             else:
                 fill = None
@@ -458,6 +471,10 @@ def write_workbook(args, by_div, missing):
     if missing:
         print(f"{missing} line(s) could not be priced (RATE_NOT_FOUND or UNIT_MISMATCH, "
               f"red rows). Add the missing codes, or a rate in a unit the model measures.")
+    guessed = sum(l["class_guess"] for lines in by_div.values() for l in lines)
+    if guessed:
+        print(f"{guessed} line(s) have a guessed classification (CLASS_GUESS, amber rows). "
+              f"Check the code before trusting the rate.")
 
 
 if __name__ == "__main__":
