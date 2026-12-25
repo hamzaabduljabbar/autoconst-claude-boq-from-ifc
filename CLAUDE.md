@@ -186,4 +186,4 @@ rate exists — the estimator sees exactly what to add.
 
 ## Built and maintained by
 
-Hamza Jabbar — hamzajabbar.online
+Hamza Jabbar — thehamzajabbar.com

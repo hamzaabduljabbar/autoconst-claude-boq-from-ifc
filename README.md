@@ -4,7 +4,7 @@ Drop in a **BIM model (.ifc file)**, get back a **priced Bill of Quantities in E
 
 Works with any BIM tool that can export IFC (Revit, ArchiCAD, Tekla, etc.). Runs on your machine — nothing gets uploaded anywhere.
 
-> Built by [Hamza Jabbar](https://hamzajabbar.online) · AutoConst
+> Built by [Hamza Jabbar](https://thehamzajabbar.com) · AutoConst
 
 ---
 
