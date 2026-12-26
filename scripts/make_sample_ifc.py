@@ -12,7 +12,10 @@ import ifcopenshell.api.pset
 
 f = ifcopenshell.api.project.create_file(version="IFC4")
 proj = ifcopenshell.api.root.create_entity(f, ifc_class="IfcProject", name="Sample")
-ifcopenshell.api.unit.assign_unit(f)
+# Declare metres explicitly: the quantities below are written in metres, and
+# assign_unit() on its own defaults the length unit to millimetres, which made
+# every length come out 1000x too small after unit normalization.
+ifcopenshell.api.unit.assign_unit(f, length={"is_metric": True, "raw": "METERS"})
 site = ifcopenshell.api.root.create_entity(f, ifc_class="IfcSite", name="Site")
 bldg = ifcopenshell.api.root.create_entity(f, ifc_class="IfcBuilding", name="Bldg")
 storey = ifcopenshell.api.root.create_entity(f, ifc_class="IfcBuildingStorey", name="Level 1")

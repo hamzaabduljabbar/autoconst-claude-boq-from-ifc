@@ -161,7 +161,10 @@ def make_unit_scaler(model):
         "L": lscale,
         "A": declared("AREAUNIT", "A", lscale ** 2),
         "V": declared("VOLUMEUNIT", "V", lscale ** 3),
-        "M": declared("MASSUNIT", "M", 0.001),
+        # No MASSUNIT declared: assume kg, which is what BIM exporters write.
+        # (A declared SI unit is still read as GRAM + prefix, above.) Assuming
+        # grams here made every undeclared weight 1000x too small.
+        "M": declared("MASSUNIT", "M", 1.0),
     }
 
     def scale(family, quantity=None):
@@ -533,8 +536,8 @@ def main():
         print(f"{unitfix} element(s) had a quantity unit auto-corrected against "
               f"geometry (mm/m mismatch in the model).")
     if count_only:
-        print(f"{count_only} element(s) have no quantity at all -> LOW confidence, "
-              f"verify manually.")
+        print(f"{count_only} element(s) have no geometric quantity -> LOW confidence "
+              f"unless billed per each (a count is still exact), verify manually.")
 
 
 if __name__ == "__main__":

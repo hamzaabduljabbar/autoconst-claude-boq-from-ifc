@@ -24,8 +24,15 @@ Required columns (exact header names):
 | `total_incl_op`    | Total incl. overhead & profit per unit       | `258.00`       |
 
 If `total_incl_op` is blank, the pricing script sums the three cost columns.
-Units must line up with what Stage 2 assigns as `boq_unit`, or the quantity
-won't match the rate.
+Units should line up with what Stage 2 assigns as `boq_unit`. If they don't,
+the pricing script bills the line in the rate's unit when the model has that
+quantity (e.g. a per-kg steel rate uses the element's weight), and otherwise
+flags it `UNIT_MISMATCH` and leaves it unpriced.
+
+Stage 2 often refines codes (`03 30 00.SLAB`, `03 30 00.FTG`, `05 12 00.HV`).
+A rate for the exact code wins; if there is none, the parent code's rate
+(`03 30 00`) is used and the line notes it. Each code may appear only once:
+a repeated code silently replaces the earlier rate.
 
 ## 2. Where to get real rates
 
